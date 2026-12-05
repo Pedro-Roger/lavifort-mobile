@@ -8,12 +8,14 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Linking,
 } from 'react-native';
 import larvifortLogo from '@/assets/larvifort-logo.png';
 import { useRouter } from 'expo-router';
 import { colors, spacing, typography, radii, minTouchTarget } from '@/core/theme';
 import { useAuthStore } from '@/stores/auth.store';
 import { Button, Input, Card } from '@/components/ui';
+import { ENV } from '@/core/config';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -148,6 +150,14 @@ export default function LoginScreen() {
               Após realizar o primeiro login online, você poderá usar o aplicativo em viveiros e fazendas sem sinal de internet.
             </Text>
           </View>
+
+          <TouchableOpacity
+            onPress={() => Linking.openURL(ENV.PRIVACY_POLICY_URL)}
+            accessibilityRole="link"
+            style={styles.privacyLink}
+          >
+            <Text style={styles.privacyLinkText}>Política de Privacidade</Text>
+          </TouchableOpacity>
         </Card>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -231,5 +241,16 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSizes.xs,
     color: colors.brand[900],
     lineHeight: 16,
+  },
+  privacyLink: {
+    minHeight: minTouchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.sm,
+  },
+  privacyLinkText: {
+    fontSize: typography.fontSizes.xs,
+    color: colors.brand[700],
+    textDecorationLine: 'underline',
   },
 });

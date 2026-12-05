@@ -1,8 +1,10 @@
 import { getCheckinCoords, CHECKIN_LOCATION_TIMEOUT_MS } from '../location.service';
 import * as Location from 'expo-location';
+import { Alert } from 'react-native';
 
 jest.mock('expo-location', () => ({
   hasServicesEnabledAsync: jest.fn(),
+  getForegroundPermissionsAsync: jest.fn(),
   requestForegroundPermissionsAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
   getLastKnownPositionAsync: jest.fn(),
@@ -10,6 +12,7 @@ jest.mock('expo-location', () => ({
 }));
 
 const mockHasServices = Location.hasServicesEnabledAsync as jest.Mock;
+const mockGetPerm = Location.getForegroundPermissionsAsync as jest.Mock;
 const mockRequestPerm = Location.requestForegroundPermissionsAsync as jest.Mock;
 const mockCurrent = Location.getCurrentPositionAsync as jest.Mock;
 const mockLastKnown = Location.getLastKnownPositionAsync as jest.Mock;
@@ -18,6 +21,7 @@ describe('getCheckinCoords', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockHasServices.mockResolvedValue(true);
+    mockGetPerm.mockResolvedValue({ status: 'granted', canAskAgain: true });
     mockRequestPerm.mockResolvedValue({ status: 'granted', canAskAgain: true });
   });
 
@@ -81,5 +85,46 @@ describe('getCheckinCoords', () => {
     ).rejects.toMatchObject({ code: 'UNAVAILABLE' });
     expect(mockCurrent).toHaveBeenCalledWith({ accuracy: 4 });
     expect(mockLastKnown).not.toHaveBeenCalled();
+  });
+
+  describe('aviso antes do pedido de permissão', () => {
+    let alertSpy: jest.SpyInstance;
+    const answer = (buttonIndex: number) =>
+      alertSpy.mockImplementation((_t, _m, buttons) => buttons?.[buttonIndex]?.onPress?.());
+
+    beforeEach(() => {
+      alertSpy = jest.spyOn(Alert, 'alert');
+      mockGetPerm.mockResolvedValue({ status: 'undetermined', canAskAgain: true });
+      mockCurrent.mockResolvedValue({ coords: { latitude: 1, longitude: 2, accuracy: 3 } });
+    });
+    afterEach(() => alertSpy.mockRestore());
+
+    it('explica o uso da localização antes do prompt do sistema', async () => {
+      answer(1);
+
+      await getCheckinCoords(1000);
+
+      expect(alertSpy).toHaveBeenCalledTimes(1);
+      expect(alertSpy.mock.calls[0][1]).toMatch(/check-in/);
+      expect(alertSpy.mock.calls[0][1]).toMatch(/segundo plano/);
+      expect(alertSpy.mock.invocationCallOrder[0]).toBeLessThan(
+        mockRequestPerm.mock.invocationCallOrder[0]
+      );
+    });
+
+    it('não abre o prompt do sistema se o usuário recusar o aviso', async () => {
+      answer(0);
+
+      await expect(getCheckinCoords(50)).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
+      expect(mockRequestPerm).not.toHaveBeenCalled();
+    });
+
+    it('não mostra o aviso quando a permissão já foi concedida', async () => {
+      mockGetPerm.mockResolvedValue({ status: 'granted', canAskAgain: true });
+
+      await getCheckinCoords(1000);
+
+      expect(alertSpy).not.toHaveBeenCalled();
+    });
   });
 });

@@ -7,6 +7,9 @@ export const ENV = {
     'http://localhost:3000',
   API_TIMEOUT_MS: 15000,
   MAX_RETRIES: 3,
+  // Source: docs/politica-de-privacidade.md. Hosting is Pedro's; override via EXPO_PUBLIC_PRIVACY_URL.
+  PRIVACY_POLICY_URL:
+    process.env.EXPO_PUBLIC_PRIVACY_URL || 'https://larvifort.online/privacidade',
 };
 
 export const STORAGE_KEYS = {
