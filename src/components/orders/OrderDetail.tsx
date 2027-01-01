@@ -5,7 +5,7 @@ import { Order } from '@/types';
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import {
-  PHASE_CONFIG,
+  phaseBadge,
   STATUS_CONFIG,
   formatMoney,
   formatDate,
@@ -18,7 +18,7 @@ export interface OrderDetailProps {
 }
 
 export function OrderDetail({ order, testID = 'order-detail' }: OrderDetailProps) {
-  const phase = PHASE_CONFIG[order.phase] || PHASE_CONFIG.DRAFT;
+  const phase = phaseBadge(order.phase);
   const status = STATUS_CONFIG[order.status] || STATUS_CONFIG.ORCAMENTO;
   const number = order.orderNumber || order.id;
 

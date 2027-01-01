@@ -137,6 +137,12 @@ function RootLayoutNav() {
         }}
       />
       <Stack.Screen
+        name="agenda/form"
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
         name="(auth)/login"
         options={{
           headerShown: false,

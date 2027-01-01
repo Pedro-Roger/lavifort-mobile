@@ -68,6 +68,7 @@ export interface TasksState {
   deleteAttachment: (taskId: string, attachmentId: string) => Promise<boolean>;
   captureAndAddPhoto: (taskId: string) => Promise<TaskAttachment | null>;
   pickAndAddPhoto: (taskId: string) => Promise<TaskAttachment | null>;
+  pickAndAddDocument: (taskId: string) => Promise<TaskAttachment | null>;
   clearError: () => void;
 }
 
@@ -696,6 +697,13 @@ export const createTasksStore = (deps: TasksStoreDeps = {}) => {
 
     pickAndAddPhoto: async (taskId: string) => {
       const picked = await attachmentSvc.pickImageFromLibrary();
+      if (!picked) return null;
+
+      return get().addAttachment(taskId, picked);
+    },
+
+    pickAndAddDocument: async (taskId: string) => {
+      const picked = await attachmentSvc.pickDocument();
       if (!picked) return null;
 
       return get().addAttachment(taskId, picked);

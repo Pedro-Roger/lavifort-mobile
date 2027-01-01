@@ -15,6 +15,25 @@ jest.mock('../api', () => ({
 }));
 
 describe('AuthService', () => {
+  describe('firstName/lastName -> nome', () => {
+    it('login mapeia firstName+lastName para nome', async () => {
+      (apiClient.post as jest.Mock).mockResolvedValueOnce({
+        data: { token: 't', user: { id: 'u', email: 'a@b.com', firstName: 'Ana', lastName: 'Souza' } },
+      });
+      const r = await authService.login({ email: 'a@b.com', password: 'x' });
+      expect(r.user.nome).toBe('Ana Souza');
+    });
+
+    it('getProfile aplica a mesma normalização (e cai para email)', async () => {
+      (apiClient.get as jest.Mock).mockResolvedValueOnce({
+        data: { id: 'u', email: 'a@b.com', firstName: 'Ana', lastName: 'Souza' },
+      });
+      expect((await authService.getProfile()).nome).toBe('Ana Souza');
+      (apiClient.get as jest.Mock).mockResolvedValueOnce({ data: { id: 'u', email: 'a@b.com' } });
+      expect((await authService.getProfile()).nome).toBe('a@b.com');
+    });
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
   });

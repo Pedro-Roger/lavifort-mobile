@@ -4,7 +4,7 @@ import { colors, spacing, radii, typography, minTouchTarget } from '@/core/theme
 import { Order } from '@/types';
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
-import { PHASE_CONFIG, STATUS_CONFIG, formatMoney, formatDate } from './orderMeta';
+import { phaseBadge, STATUS_CONFIG, formatMoney, formatDate } from './orderMeta';
 
 export interface OrderCardProps {
   order: Order;
@@ -14,7 +14,7 @@ export interface OrderCardProps {
 }
 
 export function OrderCard({ order, onPress, style, testID = `order-card-${order.id}` }: OrderCardProps) {
-  const phase = PHASE_CONFIG[order.phase] || PHASE_CONFIG.DRAFT;
+  const phase = phaseBadge(order.phase);
   const status = STATUS_CONFIG[order.status] || STATUS_CONFIG.ORCAMENTO;
   const number = order.orderNumber || order.id;
 

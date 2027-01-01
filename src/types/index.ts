@@ -209,7 +209,6 @@ export type OrderPhase =
   | 'DRAFT'
   | 'ABERTO'
   | 'PENDING'
-  | 'APROVADO'
   | 'FATURADO'
   | 'ENTREGUE'
   | 'CANCELLED';
@@ -277,7 +276,7 @@ export interface CreateOrderInput {
   projectId?: string | null;
   status?: OrderStatus;
   phase?: OrderPhase;
-  ciclo?: 'RASCUNHO' | 'PEDIDO' | 'APROVADO' | 'FATURADO' | 'CANCELADO';
+  ciclo?: 'RASCUNHO' | 'PEDIDO' | 'FATURADO' | 'CANCELADO';
   deliveryDate?: string | null;
   horaEntrega?: string | null;
   localEntrega?: string | null;

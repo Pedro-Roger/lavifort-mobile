@@ -52,6 +52,7 @@ export default function TarefasScreen() {
     deleteSubtask,
     captureAndAddPhoto,
     pickAndAddPhoto,
+    pickAndAddDocument,
     deleteAttachment,
   } = useTasksStore();
 
@@ -139,6 +140,15 @@ export default function TarefasScreen() {
 
   const handlePickPhoto = async (taskId: string) => {
     const attachment = await pickAndAddPhoto(taskId);
+    if (attachment) {
+      const fresh = await localDatabase.getTaskById(taskId);
+      if (fresh) setSelectedTask(fresh);
+    }
+    return attachment;
+  };
+
+  const handlePickDocument = async (taskId: string) => {
+    const attachment = await pickAndAddDocument(taskId);
     if (attachment) {
       const fresh = await localDatabase.getTaskById(taskId);
       if (fresh) setSelectedTask(fresh);
@@ -309,6 +319,7 @@ export default function TarefasScreen() {
         onDeleteSubtask={handleDeleteSubtask}
         onCapturePhoto={handleCapturePhoto}
         onPickPhoto={handlePickPhoto}
+        onPickDocument={handlePickDocument}
         onDeleteAttachment={handleDeleteAttachment}
         testID="task-detail-modal"
       />

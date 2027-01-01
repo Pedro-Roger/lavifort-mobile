@@ -1,5 +1,6 @@
 import * as FileSystem from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
+import * as DocumentPicker from 'expo-document-picker';
 import { apiClient, normalizeApiResponse } from './api';
 import { TaskAttachment } from '../types';
 import { generateUUID } from '../utils/uuid';
@@ -18,6 +19,8 @@ export interface AttachmentService {
   requestMediaLibraryPermissions(): Promise<boolean>;
   pickImageFromCamera(): Promise<PickedImageResult | null>;
   pickImageFromLibrary(): Promise<PickedImageResult | null>;
+  /** Escolhe imagem ou PDF (comprovantes) nos arquivos do celular. */
+  pickDocument(): Promise<PickedImageResult | null>;
   saveLocalAttachment(
     sourceUri: string,
     filename?: string,
@@ -103,6 +106,26 @@ export class DefaultAttachmentService implements AttachmentService {
       mimeType: asset.mimeType || 'image/jpeg',
       width: asset.width,
       height: asset.height,
+    };
+  }
+
+  async pickDocument(): Promise<PickedImageResult | null> {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ['image/*', 'application/pdf'],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+
+    if (result.canceled || !result.assets || result.assets.length === 0) {
+      return null;
+    }
+
+    const asset = result.assets[0];
+    return {
+      uri: asset.uri,
+      nome: asset.name,
+      tamanho: asset.size,
+      mimeType: asset.mimeType || 'application/octet-stream',
     };
   }
 

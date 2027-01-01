@@ -46,7 +46,7 @@ export default function CheckinScreen() {
     try {
       const [regionList, page] = await Promise.all([
         regionsService.getRegions(),
-        clientsService.getClients(),
+        clientsService.getClients({ pageSize: 100 }),
       ]);
       setRegions(regionList);
       setClients(Array.isArray(page.items) ? page.items : []);

@@ -8,6 +8,8 @@ import { ClientStatusBadge } from './ClientStatusBadge';
 export interface ClientCardProps {
   client: Cliente;
   testID?: string;
+  /** Sem borda/padding próprios — use dentro de um <Card> (evita cartão dentro de cartão). */
+  bare?: boolean;
 }
 
 function getFullName(client: Cliente): string {
@@ -19,11 +21,11 @@ function getLocationLabel(client: Cliente): string {
   return parts.length > 0 ? parts.join(', ') : 'Sem localização';
 }
 
-export function ClientCard({ client, testID }: ClientCardProps) {
+export function ClientCard({ client, testID, bare }: ClientCardProps) {
   const name = getFullName(client);
 
   return (
-    <View style={styles.card} testID={testID}>
+    <View style={[styles.card, bare && styles.cardBare]} testID={testID}>
       <Avatar name={name} size={48} testID="client-card-avatar" backgroundColor="#0284c7" />
       <View style={styles.info}>
         <View style={styles.nameRow}>
@@ -51,6 +53,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.neutral.border,
     padding: spacing.lg,
+  },
+  cardBare: {
+    borderWidth: 0,
+    padding: 0,
+    borderRadius: 0,
+    backgroundColor: 'transparent',
   },
   info: {
     flex: 1,

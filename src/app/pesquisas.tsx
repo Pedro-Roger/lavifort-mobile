@@ -44,7 +44,7 @@ export default function PesquisasScreen() {
     setError(null);
     try {
       const [clientsPage, list] = await Promise.all([
-        clientsService.getClients().catch(() => null),
+        clientsService.getClients({ pageSize: 100 }).catch(() => null),
         pesquisasService.getSearchesWithPending(),
       ]);
       if (clientsPage) setClients(Array.isArray(clientsPage.items) ? clientsPage.items : []);
@@ -58,17 +58,25 @@ export default function PesquisasScreen() {
     }
   }, []);
 
+  // Ao abrir: drena a fila local (best-effort, sem rede não faz nada) e carrega a lista.
+  // (Antes dependia de `pending` já carregado, que está vazio no 1º render — nunca sincronizava.)
   useEffect(() => {
-    load();
+    let active = true;
+    (async () => {
+      setIsSyncing(true);
+      try {
+        await pesquisasService.syncPendingSearches();
+      } catch {
+        // sem rede: as pendências continuam na fila
+      } finally {
+        if (active) setIsSyncing(false);
+      }
+      if (active) load();
+    })();
+    return () => {
+      active = false;
+    };
   }, [load]);
-
-  // Auto-sync best-effort ao abrir (drena pendências quando há rede).
-  useEffect(() => {
-    if (pending.length === 0) return;
-    pesquisasService.syncPendingSearches().then((result) => {
-      if (result.synced > 0) load();
-    });
-  }, []);
 
   const handleRefresh = useCallback(() => {
     setIsRefreshing(true);
@@ -266,7 +274,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.xs,
+    marginBottom: spacing.md,
   },
   backButton: {
     minHeight: minTouchTarget,
@@ -291,14 +299,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brand[600],
   },
   createButtonText: {
-    fontSize: typography.fontSizes.xs,
+    fontSize: typography.fontSizes.sm,
     color: colors.neutral.white,
     fontWeight: typography.fontWeights.bold,
   },
   subtitle: {
     fontSize: typography.fontSizes.sm,
     color: colors.neutral.textSecondary,
-    marginBottom: spacing.md,
+    marginBottom: spacing.lg,
   },
   syncButton: {
     minHeight: minTouchTarget,

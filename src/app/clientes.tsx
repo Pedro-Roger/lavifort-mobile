@@ -10,10 +10,19 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { colors, spacing, typography, minTouchTarget } from '@/core/theme';
-import { Cliente } from '@/types';
+import { Cliente, CreateClientInput } from '@/types';
 import { clientsService } from '@/services/clients.service';
 import { Card, Button, Input } from '@/components/ui';
 import { ClientCard, ClientDetail } from '@/components/clients';
+
+const EMPTY_CLIENT_FORM = {
+  firstName: '',
+  lastName: '',
+  phone: '',
+  cidade: '',
+  uf: '',
+  observacoes: '',
+};
 
 export default function ClientesScreen() {
   const router = useRouter();
@@ -22,6 +31,12 @@ export default function ClientesScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState(EMPTY_CLIENT_FORM);
+  const [isSaving, setIsSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [formNotice, setFormNotice] = useState<string | null>(null);
 
   const [selectedClient, setSelectedClient] = useState<Cliente | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -32,7 +47,9 @@ export default function ClientesScreen() {
     setError(null);
     try {
       const page = await clientsService.getClients(
-        search.trim().length > 0 ? { search: search.trim() } : undefined
+        search.trim().length > 0
+          ? { search: search.trim(), pageSize: 100 }
+          : { pageSize: 100 }
       );
       setClients(Array.isArray(page.items) ? page.items : []);
     } catch {
@@ -46,6 +63,16 @@ export default function ClientesScreen() {
   useEffect(() => {
     loadClients(searchQuery);
   }, [searchQuery]);
+
+  // Envia clientes salvos offline (fila local) ao abrir a tela.
+  useEffect(() => {
+    clientsService
+      .syncPendingClients()
+      .then((result) => {
+        if (result.synced > 0) loadClients('');
+      })
+      .catch(() => {});
+  }, []);
 
   const handleRetry = () => {
     if (selectedClient) {
@@ -72,6 +99,150 @@ export default function ClientesScreen() {
   const handleBack = () => {
     setSelectedClient(null);
     setDetailError(null);
+  };
+
+  const updateForm = (field: keyof typeof EMPTY_CLIENT_FORM, value: string) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const openForm = () => {
+    setFormNotice(null);
+    setFormError(null);
+    setShowForm(true);
+  };
+
+  const closeForm = () => {
+    setShowForm(false);
+    setFormError(null);
+  };
+
+  const handleSaveClient = async () => {
+    if (form.firstName.trim() === '' || form.lastName.trim() === '') {
+      setFormError('Informe o nome e o sobrenome do cliente.');
+      return;
+    }
+
+    const input: CreateClientInput = {
+      firstName: form.firstName.trim(),
+      lastName: form.lastName.trim(),
+      phone: form.phone.trim() || null,
+      cidade: form.cidade.trim() || null,
+      uf: form.uf.trim().toUpperCase() || null,
+      observacoes: form.observacoes.trim() || null,
+    };
+
+    setIsSaving(true);
+    setFormError(null);
+    try {
+      await clientsService.createClient(input);
+      setFormNotice('Cliente cadastrado com sucesso.');
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 400 || status === 422) {
+        setFormError('Confira os dados do cliente e tente de novo.');
+        setIsSaving(false);
+        return;
+      }
+      if (status !== undefined) {
+        setFormError('Não foi possível salvar o cliente. Tente de novo.');
+        setIsSaving(false);
+        return;
+      }
+      // Sem resposta do servidor (sem conexão): guarda no celular e envia depois.
+      try {
+        await clientsService.savePendingClient(input);
+        setFormNotice('Sem conexão. Cliente salvo no celular e será enviado quando a conexão voltar.');
+      } catch {
+        setFormError('Não foi possível salvar o cliente no celular.');
+        setIsSaving(false);
+        return;
+      }
+    }
+
+    setForm(EMPTY_CLIENT_FORM);
+    setShowForm(false);
+    setIsSaving(false);
+    loadClients(searchQuery);
+  };
+
+  const renderForm = () => {
+    return (
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+        <View style={styles.header}>
+          <TouchableOpacity
+            testID="clientes-form-back-button"
+            accessibilityRole="button"
+            accessibilityLabel="Cancelar cadastro de cliente"
+            style={styles.headerBack}
+            onPress={closeForm}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.headerBackText}>‹ Cancelar</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Novo cliente</Text>
+        </View>
+
+        <Card testID="clientes-form">
+          <Input
+            testID="clientes-form-first-name"
+            label="Nome"
+            required
+            value={form.firstName}
+            onChangeText={(v) => updateForm('firstName', v)}
+          />
+          <Input
+            testID="clientes-form-last-name"
+            label="Sobrenome"
+            required
+            value={form.lastName}
+            onChangeText={(v) => updateForm('lastName', v)}
+          />
+          <Input
+            testID="clientes-form-phone"
+            label="Telefone / WhatsApp"
+            keyboardType="phone-pad"
+            value={form.phone}
+            onChangeText={(v) => updateForm('phone', v)}
+          />
+          <Input
+            testID="clientes-form-city"
+            label="Cidade"
+            value={form.cidade}
+            onChangeText={(v) => updateForm('cidade', v)}
+          />
+          <Input
+            testID="clientes-form-uf"
+            label="UF"
+            autoCapitalize="characters"
+            maxLength={2}
+            value={form.uf}
+            onChangeText={(v) => updateForm('uf', v)}
+          />
+          <Input
+            testID="clientes-form-notes"
+            label="Observações"
+            multiline
+            value={form.observacoes}
+            onChangeText={(v) => updateForm('observacoes', v)}
+          />
+
+          {formError ? (
+            <Text style={styles.errorText} testID="clientes-form-error">
+              {formError}
+            </Text>
+          ) : null}
+
+          <Button
+            title="Salvar cliente"
+            fullWidth
+            isLoading={isSaving}
+            disabled={isSaving}
+            onPress={handleSaveClient}
+            testID="clientes-form-save-button"
+          />
+        </Card>
+      </ScrollView>
+    );
   };
 
   const renderDetail = () => {
@@ -131,6 +302,19 @@ export default function ClientesScreen() {
           <Text style={styles.headerTitle}>Clientes</Text>
         </View>
 
+        {formNotice ? (
+          <Card variant="subtle" testID="clientes-notice">
+            <Text style={styles.errorText}>{formNotice}</Text>
+          </Card>
+        ) : null}
+
+        <Button
+          title="Novo cliente"
+          fullWidth
+          onPress={openForm}
+          testID="clientes-new-button"
+        />
+
         <View style={styles.searchWrapper}>
           <Input
             testID="clientes-search-input"
@@ -170,9 +354,9 @@ export default function ClientesScreen() {
                 key={client.id}
                 onPress={() => openDetail(client.id)}
                 testID={`client-card-${client.id}`}
-                touchableProps={{ accessibilityLabel: 'Ver detalle del cliente' }}
+                touchableProps={{ accessibilityLabel: 'Ver detalhes do cliente' }}
               >
-                <ClientCard client={client} testID="client-card-body" />
+                <ClientCard client={client} testID="client-card-body" bare />
               </Card>
             ))}
           </View>
@@ -183,7 +367,11 @@ export default function ClientesScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      {selectedClient !== null || detailLoading || detailError ? renderDetail() : renderList()}
+      {selectedClient !== null || detailLoading || detailError
+        ? renderDetail()
+        : showForm
+          ? renderForm()
+          : renderList()}
     </SafeAreaView>
   );
 }

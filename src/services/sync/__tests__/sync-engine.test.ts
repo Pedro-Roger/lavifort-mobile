@@ -73,6 +73,7 @@ describe('SyncEngine', () => {
       requestMediaLibraryPermissions: jest.fn().mockResolvedValue(true),
       pickImageFromCamera: jest.fn().mockResolvedValue(null),
       pickImageFromLibrary: jest.fn().mockResolvedValue(null),
+      pickDocument: jest.fn().mockResolvedValue(null),
       saveLocalAttachment: jest.fn(),
       deleteLocalAttachment: jest.fn().mockResolvedValue(true),
       uploadAttachment: jest.fn().mockImplementation((_taskId, att) => Promise.resolve(att)),
