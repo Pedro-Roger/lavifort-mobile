@@ -80,22 +80,45 @@ export function normalizeClient(raw: unknown): Cliente {
   };
 }
 
+/**
+ * A API devolve `{ data: Cliente[], meta: { page, limit, total } }`; versões
+ * antigas devolviam `{ items, total, page, pageSize }` (ou `{ data: {items} }`).
+ * Aceita todos os formatos.
+ */
+export function normalizeClientsPage(raw: unknown): ClientsPage {
+  const env = asObject(raw);
+  const meta = asObject(env.meta);
+  const inner = Array.isArray(env.data) ? env : asObject(normalizeApiResponse(raw));
+  const rawItems = Array.isArray(env.data)
+    ? env.data
+    : Array.isArray(inner.items)
+      ? inner.items
+      : Array.isArray(raw)
+        ? raw
+        : [];
+  const items = rawItems.map(normalizeClient);
+  return {
+    items,
+    total: num(meta.total ?? inner.total) || items.length,
+    page: num(meta.page ?? inner.page) || 1,
+    pageSize: num(meta.limit ?? inner.pageSize) || items.length,
+  };
+}
+
 export const clientsService = {
   async getClients(filter?: ClientsQueryFilter): Promise<ClientsPage> {
     const params: Record<string, string | number> = {};
     if (filter?.page !== undefined) params.page = filter.page;
-    if (filter?.pageSize !== undefined) params.pageSize = filter.pageSize;
+    if (filter?.pageSize !== undefined) {
+      // A API pagina por `limit` (DTO); `pageSize` fica por compatibilidade.
+      params.limit = filter.pageSize;
+      params.pageSize = filter.pageSize;
+    }
     if (filter?.status) params.status = filter.status;
     if (filter?.search) params.search = filter.search;
 
-    const response = await apiClient.get<ClientsPage | { data: ClientsPage }>('/clients', {
-      params,
-    });
-    const page = normalizeApiResponse<ClientsPage>(response.data);
-    return {
-      ...page,
-      items: (Array.isArray(page.items) ? page.items : []).map(normalizeClient),
-    };
+    const response = await apiClient.get<unknown>('/clients', { params });
+    return normalizeClientsPage(response.data);
   },
 
   async getClientById(id: string): Promise<Cliente> {

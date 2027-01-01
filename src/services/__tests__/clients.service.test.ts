@@ -82,7 +82,7 @@ describe('ClientsService', () => {
     });
 
     expect(apiClient.get).toHaveBeenCalledWith('/clients', {
-      params: { page: 2, pageSize: 50, status: 'NOVO', search: 'ana' },
+      params: { page: 2, limit: 50, pageSize: 50, status: 'NOVO', search: 'ana' },
     });
     expect(result.page).toBe(2);
     expect(result.pageSize).toBe(50);
@@ -126,5 +126,25 @@ describe('clientsService.saveClientLocation', () => {
     await expect(clientsService.saveClientLocation('c-1', 91, 0)).rejects.toThrow();
     await expect(clientsService.saveClientLocation('c-1', 0, NaN)).rejects.toThrow();
     expect(apiClient.patch).not.toHaveBeenCalled();
+  });
+});
+
+describe('normalizeClientsPage (formato real da API)', () => {
+  const { normalizeClientsPage } = jest.requireActual('../clients.service') as typeof import('../clients.service');
+
+  it('aceita { data: [...], meta } como a API devolve', () => {
+    const page = normalizeClientsPage({
+      data: [{ id: 'c-9', firstName: 'Maria', lastName: 'Silva', phone: '13999887766' }],
+      meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+    });
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0].id).toBe('c-9');
+    expect(page.total).toBe(1);
+    expect(page.pageSize).toBe(20);
+  });
+
+  it('aceita array puro e resposta vazia', () => {
+    expect(normalizeClientsPage([{ id: 'a', firstName: 'A', lastName: 'B' }]).items).toHaveLength(1);
+    expect(normalizeClientsPage(undefined).items).toEqual([]);
   });
 });

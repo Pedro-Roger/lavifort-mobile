@@ -140,6 +140,32 @@ describe('pesquisasService — criação online vs offline', () => {
     );
   });
 
+  it('sync: chamadas concorrentes reaproveitam a mesma execução (1 POST por registro)', async () => {
+    const rec = [{ id: 'p-1', clientName: 'X', createdAt: '2026-10-01', input: validInput }];
+    (localStorage.getItem as jest.Mock).mockResolvedValue(rec);
+    let release!: (v: unknown) => void;
+    (apiClient.post as jest.Mock).mockReturnValueOnce(
+      new Promise((r) => {
+        release = r;
+      })
+    );
+
+    const p1 = pesquisasService.syncPendingSearches();
+    const p2 = pesquisasService.syncPendingSearches();
+    expect(p2).toBe(p1);
+    release({ data: { id: 's-1' } });
+    const [r1, r2] = await Promise.all([p1, p2]);
+
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    expect(r1).toEqual({ synced: 1, failed: 0 });
+    expect(r2).toBe(r1);
+
+    // lock liberado: nova chamada executa de novo
+    (apiClient.post as jest.Mock).mockResolvedValueOnce({ data: { id: 's-2' } });
+    await pesquisasService.syncPendingSearches();
+    expect(apiClient.post).toHaveBeenCalledTimes(2);
+  });
+
   it('sync: validation error (400) discards the record; network error keeps it', async () => {
     (localStorage.getItem as jest.Mock)
       .mockResolvedValueOnce([

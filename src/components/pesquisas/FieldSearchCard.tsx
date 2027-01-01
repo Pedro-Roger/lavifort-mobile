@@ -22,10 +22,15 @@ export function uniformidadeLabel(u: Uniformidade | null): string {
   return { OTIMA: 'Ótima', BOA: 'Boa', REGULAR: 'Regular', RUIM: 'Ruim' }[u];
 }
 
-function formatDate(iso: string | null | undefined): string {
+export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—';
   try {
-    return new Date(iso).toLocaleDateString('pt-BR', {
+    // `dataPesquisa` é uma data (sem hora) gravada como meia-noite UTC; sem
+    // timeZone UTC o fuso do Brasil mostraria o dia anterior.
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '—';
+    return date.toLocaleDateString('pt-BR', {
+      timeZone: 'UTC',
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',

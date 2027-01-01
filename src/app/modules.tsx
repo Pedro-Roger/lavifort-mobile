@@ -85,7 +85,7 @@ export default function ModulesScreen() {
 
 const styles = StyleSheet.create({
   moreToggle: { minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: spacing.md },
-  moreText: { fontSize: typography.fontSizes.sm, color: colors.neutral.textMuted },
+  moreText: { fontSize: typography.fontSizes.base, fontWeight: '600', color: colors.brand[600] },
   moreList: { flex: 1, marginTop: spacing.sm },
   container: {
     flex: 1,

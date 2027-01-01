@@ -22,6 +22,8 @@ export const pendingSearchesQueue = new OfflineQueue<PendingFieldSearchRecord>(
   'larvifort_pending_searches'
 );
 
+let syncInFlight: Promise<{ synced: number; failed: number }> | null = null;
+
 export const UNIFORMIDADE_VALUES = ['OTIMA', 'BOA', 'REGULAR', 'RUIM'] as const;
 
 const UNIFORMIDADE_LABELS: Record<Uniformidade, string> = {
@@ -169,7 +171,16 @@ export const pesquisasService = {
    * Drena a fila local: POST /pesquisas para cada registro pendente.
    * 400/422 (payload definitivamente inválido) descarta o registro.
    */
-  async syncPendingSearches(): Promise<{ synced: number; failed: number }> {
+  syncPendingSearches(): Promise<{ synced: number; failed: number }> {
+    // Lock de módulo: chamadas concorrentes (auto-sync + botão) reaproveitam a mesma execução.
+    if (syncInFlight) return syncInFlight;
+    syncInFlight = this.runSyncPendingSearches().finally(() => {
+      syncInFlight = null;
+    });
+    return syncInFlight;
+  },
+
+  async runSyncPendingSearches(): Promise<{ synced: number; failed: number }> {
     const pending = await this.getPendingSearches();
     let synced = 0;
     let failed = 0;

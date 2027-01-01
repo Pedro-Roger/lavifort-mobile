@@ -162,7 +162,7 @@ export default function AgendaFormScreen() {
             })}
           </View>
 
-          <Text style={styles.label}>Cliente *</Text>
+          <Text style={[styles.label, styles.labelSpaced]}>Cliente *</Text>
           {cliente ? (
             <View style={styles.selectedClient}>
               <Text style={styles.selectedClientText} numberOfLines={1}>
@@ -187,21 +187,23 @@ export default function AgendaFormScreen() {
                 onChangeText={setSearch}
               />
               {loadingClientes ? <ActivityIndicator color={colors.brand[600]} /> : null}
-              {clientes.map((c) => (
-                <TouchableOpacity
-                  key={c.id}
-                  testID={`agenda-form-client-${c.id}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Selecionar ${clientName(c)}`}
-                  style={styles.clientOption}
-                  onPress={() => setCliente(c)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.clientOptionText} numberOfLines={1}>
-                    {clientName(c)}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+              <View style={styles.clientList}>
+                {clientes.map((c) => (
+                  <TouchableOpacity
+                    key={c.id}
+                    testID={`agenda-form-client-${c.id}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Selecionar ${clientName(c)}`}
+                    style={styles.clientOption}
+                    onPress={() => setCliente(c)}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.clientOptionText} numberOfLines={1}>
+                      {clientName(c)}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
               {!loadingClientes && clientes.length === 0 ? (
                 <Text style={styles.hint}>Nenhum cliente encontrado.</Text>
               ) : null}
@@ -293,8 +295,12 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: typography.fontSizes.sm,
-    color: colors.neutral.textSecondary,
+    fontWeight: typography.fontWeights.medium,
+    color: colors.neutral.textPrimary,
     marginBottom: spacing.xs,
+  },
+  labelSpaced: {
+    marginTop: spacing.md,
   },
   tipoRow: {
     flexDirection: 'row',
@@ -344,6 +350,9 @@ const styles = StyleSheet.create({
   },
   clientOptionText: {
     color: colors.neutral.textPrimary,
+  },
+  clientList: {
+    marginBottom: spacing.md,
   },
   hint: {
     color: colors.neutral.textMuted,

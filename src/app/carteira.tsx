@@ -46,7 +46,7 @@ export default function CarteiraScreen() {
   }, []);
 
   const loadClients = useCallback(async () => {
-    const page = await clientsService.getClients();
+    const page = await clientsService.getClients({ pageSize: 100 });
     const items = Array.isArray(page.items) ? page.items : [];
     setClients(items);
     return items;

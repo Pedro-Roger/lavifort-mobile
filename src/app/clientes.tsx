@@ -47,7 +47,9 @@ export default function ClientesScreen() {
     setError(null);
     try {
       const page = await clientsService.getClients(
-        search.trim().length > 0 ? { search: search.trim() } : undefined
+        search.trim().length > 0
+          ? { search: search.trim(), pageSize: 100 }
+          : { pageSize: 100 }
       );
       setClients(Array.isArray(page.items) ? page.items : []);
     } catch {
@@ -352,9 +354,9 @@ export default function ClientesScreen() {
                 key={client.id}
                 onPress={() => openDetail(client.id)}
                 testID={`client-card-${client.id}`}
-                touchableProps={{ accessibilityLabel: 'Ver detalle del cliente' }}
+                touchableProps={{ accessibilityLabel: 'Ver detalhes do cliente' }}
               >
-                <ClientCard client={client} testID="client-card-body" />
+                <ClientCard client={client} testID="client-card-body" bare />
               </Card>
             ))}
           </View>
