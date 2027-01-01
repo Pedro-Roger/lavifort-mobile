@@ -39,6 +39,7 @@ export interface TaskDetailModalProps {
   onDeleteSubtask?: (taskId: string, subtaskId: string) => Promise<Task | null>;
   onCapturePhoto?: (taskId: string) => Promise<unknown>;
   onPickPhoto?: (taskId: string) => Promise<unknown>;
+  onPickDocument?: (taskId: string) => Promise<unknown>;
   onDeleteAttachment?: (taskId: string, attachmentId: string) => Promise<unknown>;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -73,6 +74,7 @@ export function TaskDetailModal({
   onDeleteSubtask,
   onCapturePhoto,
   onPickPhoto,
+  onPickDocument,
   onDeleteAttachment,
   style,
   testID = 'task-detail-modal',
@@ -386,6 +388,7 @@ export function TaskDetailModal({
                   anexos={task.anexos || []}
                   onCapturePhoto={onCapturePhoto}
                   onPickPhoto={onPickPhoto}
+                  onPickDocument={onPickDocument}
                   onDeleteAttachment={onDeleteAttachment}
                   testID="task-detail-attachment-list"
                 />

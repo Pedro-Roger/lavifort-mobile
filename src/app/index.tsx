@@ -12,7 +12,7 @@ import { ordersService } from '@/services/orders.service';
 import { appointmentsService } from '@/services/appointments.service';
 import { OfflineBanner, Card } from '@/components/ui';
 import { groupVisits } from '@/components/appointments';
-import { PHASE_CONFIG, formatMoney } from '@/components/orders/orderMeta';
+import { phaseBadge, formatMoney } from '@/components/orders/orderMeta';
 
 /** Home da vendedora: Pedidos, Visitas e Clientes + resumo do dia. */
 export default function HomeScreen() {
@@ -114,7 +114,7 @@ export default function HomeScreen() {
           <Text style={styles.muted} testID="home-no-orders">Nenhum pedido ainda.</Text>
         ) : (
           orders.map((o) => {
-            const phase = PHASE_CONFIG[o.phase] || PHASE_CONFIG.DRAFT;
+            const phase = phaseBadge(o.phase);
             return (
               <Card
                 key={o.id}

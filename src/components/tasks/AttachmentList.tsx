@@ -11,6 +11,7 @@ import {
   Alert,
   Platform,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 import { colors, spacing, radii, typography, minTouchTarget } from '@/core/theme';
 import { TaskAttachment } from '@/types';
@@ -21,6 +22,8 @@ export interface AttachmentListProps {
   anexos?: TaskAttachment[];
   onCapturePhoto?: (taskId: string) => Promise<unknown>;
   onPickPhoto?: (taskId: string) => Promise<unknown>;
+  /** Anexa imagem ou PDF (comprovante) escolhido nos arquivos do celular. */
+  onPickDocument?: (taskId: string) => Promise<unknown>;
   onDeleteAttachment?: (taskId: string, attachmentId: string) => Promise<unknown>;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -38,6 +41,7 @@ export function AttachmentList({
   anexos = [],
   onCapturePhoto,
   onPickPhoto,
+  onPickDocument,
   onDeleteAttachment,
   style,
   testID = 'attachment-list',
@@ -71,6 +75,19 @@ export function AttachmentList({
       await onPickPhoto(taskId);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao selecionar foto');
+    } finally {
+      setIsPicking(false);
+    }
+  };
+
+  const handlePickDocument = async () => {
+    if (!onPickDocument) return;
+    setError(null);
+    setIsPicking(true);
+    try {
+      await onPickDocument(taskId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao anexar arquivo');
     } finally {
       setIsPicking(false);
     }
@@ -124,7 +141,7 @@ export function AttachmentList({
       )}
 
       {/* Action Buttons Row (Camera / Gallery) */}
-      {(onCapturePhoto || onPickPhoto) && (
+      {(onCapturePhoto || onPickPhoto || onPickDocument) && (
         <View style={styles.actionsRow}>
           {onCapturePhoto && (
             <TouchableOpacity
@@ -167,6 +184,27 @@ export function AttachmentList({
               )}
             </TouchableOpacity>
           )}
+
+          {onPickDocument && (
+            <TouchableOpacity
+              style={[styles.mediaButton, isPicking && styles.mediaButtonDisabled]}
+              onPress={handlePickDocument}
+              disabled={isCapturing || isPicking}
+              activeOpacity={0.7}
+              testID="attachment-document-button"
+              accessibilityRole="button"
+              accessibilityLabel="Anexar imagem ou PDF do celular"
+            >
+              {isPicking ? (
+                <ActivityIndicator size="small" color={colors.brand[600]} />
+              ) : (
+                <>
+                  <Text style={styles.mediaButtonIcon}>📎</Text>
+                  <Text style={styles.mediaButtonText}>Arquivo / PDF</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          )}
         </View>
       )}
 
@@ -184,18 +222,31 @@ export function AttachmentList({
               >
                 <TouchableOpacity
                   style={styles.itemContent}
-                  onPress={() => setSelectedAttachment(item)}
+                  onPress={() =>
+                    item.mimeType === 'application/pdf'
+                      ? Linking.openURL(item.uri).catch(() => {})
+                      : setSelectedAttachment(item)
+                  }
                   activeOpacity={0.7}
                   testID={`attachment-open-${item.id}`}
                   accessibilityRole="button"
                   accessibilityLabel={`Visualizar foto ${item.nome}`}
                 >
-                  <Image
-                    source={{ uri: item.uri }}
-                    style={styles.thumbnail}
-                    resizeMode="cover"
-                    testID={`attachment-thumbnail-${item.id}`}
-                  />
+                  {item.mimeType === 'application/pdf' ? (
+                    <View
+                      style={[styles.thumbnail, styles.pdfThumb]}
+                      testID={`attachment-thumbnail-${item.id}`}
+                    >
+                      <Text style={styles.pdfThumbText}>PDF</Text>
+                    </View>
+                  ) : (
+                    <Image
+                      source={{ uri: item.uri }}
+                      style={styles.thumbnail}
+                      resizeMode="cover"
+                      testID={`attachment-thumbnail-${item.id}`}
+                    />
+                  )}
 
                   <View style={styles.itemInfo}>
                     <Text
@@ -297,6 +348,16 @@ export function AttachmentList({
 }
 
 const styles = StyleSheet.create({
+  pdfThumb: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.neutral.background,
+  },
+  pdfThumbText: {
+    fontSize: typography.fontSizes.xs ?? 12,
+    fontWeight: typography.fontWeights.bold,
+    color: colors.brand[600],
+  },
   container: {
     marginVertical: spacing.xs,
   },

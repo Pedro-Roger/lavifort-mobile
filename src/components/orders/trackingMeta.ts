@@ -20,7 +20,7 @@ const TONES: Record<string, TrackingTone> = {
 export function toneForColumn(coluna: string | null): TrackingTone {
   if (!coluna) return TONES.idle;
   const c = coluna.toLowerCase();
-  if (/(entreg|conclu|aprovad|pago|finaliz|faturad)/.test(c)) return TONES.done;
+  if (/(entreg|conclu|pago|finaliz|faturad)/.test(c)) return TONES.done;
   if (/(rota|andamento|separa|carreg|an[aá]lise|process)/.test(c)) return TONES.progress;
   if (/(pend|aguard|novo|abert|fila|backlog)/.test(c)) return TONES.wait;
   return TONES.progress;

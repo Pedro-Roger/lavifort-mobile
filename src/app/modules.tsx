@@ -7,8 +7,7 @@ import { ModuleGrid, ModuleEntry } from '@/components/modules/ModuleGrid';
 
 /**
  * Launcher de módulos del CRM. Inventario honesto: los módulos ya
- * implementados navegan a su ruta; el resto marca estado "Próximamente"
- * (sem UI inventada nem decoração).
+ * implementados navegan a su ruta (sem entradas sem rota nem decoração).
  */
 export default function ModulesScreen() {
   const router = useRouter();
@@ -29,16 +28,6 @@ export default function ModulesScreen() {
     { route: '/carteira', label: 'Carteira', shortLabel: 'CA', description: 'Clientes por região da vendedora' },
     { route: '/pesquisas', label: 'Pesquisa de Campo', shortLabel: 'PC', description: 'Questionário de pós-larvas em campo' },
     { route: '/checkin', label: 'Check-in GPS', shortLabel: 'CK', description: 'Marcar presença nas fazendas' },
-    { route: null, label: 'Empresas', shortLabel: 'EM', description: 'Empresas e entidades' },
-    { route: null, label: 'Laboratório', shortLabel: 'LB', description: 'Análises e ensaios' },
-    { route: null, label: 'Separação', shortLabel: 'SP', description: 'Separação e picking' },
-    { route: null, label: 'Logística', shortLabel: 'LG', description: 'Rotas e planejamento' },
-    { route: null, label: 'Pós-venda', shortLabel: 'PV', description: 'Acompanhamento pós-venda' },
-    { route: null, label: 'Fiscal', shortLabel: 'FC', description: 'Documentos e cobranças' },
-    { route: null, label: 'Métricas', shortLabel: 'MT', description: 'Indicadores e gráficos' },
-    { route: null, label: 'Pesquisa', shortLabel: 'PS', description: 'Busca global' },
-    { route: null, label: 'Equipe', shortLabel: 'EQ', description: 'Membros da equipe' },
-    { route: null, label: 'Produtos / Unidades', shortLabel: 'PR', description: 'Catálogo e unidades' },
   ];
 
   return (

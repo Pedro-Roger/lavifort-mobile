@@ -11,11 +11,11 @@ describe('ordersService tracking/close', () => {
 
   it('getOrderTracking chama GET /orders/:id/tracking e garante setores array', async () => {
     (apiClient.get as jest.Mock).mockResolvedValueOnce({
-      data: { orderId: 'o1', orderNumber: '10', setores: [{ setor: 'Financeiro', coluna: 'Aprovado' }] },
+      data: { orderId: 'o1', orderNumber: '10', setores: [{ setor: 'Financeiro', coluna: 'Em Análise' }] },
     });
     const r = await ordersService.getOrderTracking('o1');
     expect(apiClient.get).toHaveBeenCalledWith('/orders/o1/tracking');
-    expect(r.setores[0].coluna).toBe('Aprovado');
+    expect(r.setores[0].coluna).toBe('Em Análise');
 
     (apiClient.get as jest.Mock).mockResolvedValueOnce({ data: { orderId: 'o2' } });
     expect((await ordersService.getOrderTracking('o2')).setores).toEqual([]);
